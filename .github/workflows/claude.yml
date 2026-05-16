@@ -30,11 +30,41 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Project setup
+        run: |
+          # Add any project setup steps here, such as installing dependencies or setting up environment variables
+          echo "Setting up project environment..."
+          npm run setup
+          npm run dev:daemon    
+
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+          custom_instructions: |
+            The project is setup with all dependencies installed.
+            The server is running at localhost:3000. Logs from it are 
+            begin written to logs.txt. If needed, you can query db with the 'sqlite3' cli.
+            If needed, use the mcp__playwright tool to launch a browser and interact with app.
+
+
+          mcp_config: |
+            {
+              "mcpServers: {
+                "playwright": {
+                  "command": "npx",
+                  "args": ["@playwright/mcp@latest",
+                  "--allowed-origins", "http://localhost:3000;cdn.tailwindcss.com;esm.sh"]
+          
+                  }
+                }
+              "
+              ]
+            }  
+
+          allowed_tools: "Bash(npm:*), Bash(sqlite3:*), mcp__playwright_browser_snapshot, mcp__playwright_click, mcp__playwright_fill, mcp__playwright_launch, mcp__playwright_close"
 
           # This is an optional setting that allows Claude to read CI results on PRs
           additional_permissions: |
